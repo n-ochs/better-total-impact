@@ -1,48 +1,22 @@
+import type {
+  Category,
+  DbProduct,
+  PaginatedResult,
+  ProductQuery,
+  ScrapeState,
+} from "@total-impact/shared";
+
+export type { Category, DbProduct } from "@total-impact/shared";
+
 const API_BASE = "http://localhost:3001/api";
 
-export type Category = "firearms" | "accessories" | "ammo";
-
-export interface DbProduct {
-  id: number;
-  name: string;
-  url: string;
-  imageUrl: string;
-  price: string;
-  rrpPrice: string;
-  brand: string;
-  productId: string;
-  category: Category;
-  scrapedAt: string;
-}
-
-export interface PaginatedResult {
-  data: DbProduct[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
+export type PaginatedProductResult = PaginatedResult<DbProduct> & {
   scrapedAt: string | null;
-}
-
-export interface ScrapeStatus {
-  active: boolean;
-  category: Category | null;
-  productCount: number;
-}
-
-export interface ProductQueryParams {
-  category: Category;
-  q?: string;
-  brand?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  page?: number;
-  pageSize?: number;
-}
+};
 
 export async function fetchProducts(
-  params: ProductQueryParams
-): Promise<PaginatedResult> {
+  params: ProductQuery
+): Promise<PaginatedProductResult> {
   const searchParams = new URLSearchParams();
   if (params.q) searchParams.set("q", params.q);
   if (params.brand) searchParams.set("brand", params.brand);
@@ -75,7 +49,7 @@ export async function triggerScrape(
 
 export async function fetchScrapeStatus(
   category: Category
-): Promise<ScrapeStatus> {
+): Promise<ScrapeState> {
   const res = await fetch(`${API_BASE}/scrape/${category}/status`);
   return res.json();
 }

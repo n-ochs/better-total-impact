@@ -11,6 +11,7 @@
     "packages/api": {
       "name": "@total-impact/api",
       "dependencies": {
+        "@total-impact/shared": "workspace:*",
         "node-html-parser": "^7.0.2",
       },
       "devDependencies": {
@@ -25,6 +26,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@tailwindcss/vite": "^4.2.0",
+        "@total-impact/shared": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "lucide-react": "^0.575.0",
@@ -50,6 +52,9 @@
         "typescript-eslint": "^8.48.0",
         "vite": "^7.3.1",
       },
+    },
+    "packages/shared": {
+      "name": "@total-impact/shared",
     },
   },
   "packages": {
@@ -458,6 +463,8 @@
     "@total-impact/api": ["@total-impact/api@workspace:packages/api"],
 
     "@total-impact/frontend": ["@total-impact/frontend@workspace:packages/frontend"],
+
+    "@total-impact/shared": ["@total-impact/shared@workspace:packages/shared"],
 
     "@ts-morph/common": ["@ts-morph/common@0.27.0", "", { "dependencies": { "fast-glob": "^3.3.3", "minimatch": "^10.0.1", "path-browserify": "^1.0.1" } }, "sha512-Wf29UqxWDpc+i61k3oIOzcUfQt79PIT9y/MWfAGlrkjg6lBC1hwDECLXPVJAhWjiGbfBCxZd65F/LIZF3+jeJQ=="],
 
