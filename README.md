@@ -1,10 +1,39 @@
 # Total Impact Guns Scraper
 
-The search on [totalimpactguns.com](https://totalimpactguns.com) is pretty rough, so this script scrapes their product catalog into local JSON files you can actually search through.
+[Total Impact Guns](https://totalimpactguns.com) is a great shop, but their website search is painful. No filtering by brand, no price ranges, no full-text search — just page after page of products you have to scroll through manually.
 
-## Requirements
+This project fixes that. It scrapes their product catalog and gives you a local UI with actual search, brand filters, price ranges, and pagination. Everything runs locally on your machine.
 
-- [Bun](https://bun.sh)
+## How It Works
+
+A Bun-based scraper fetches product pages from totalimpactguns.com, parses the HTML, and stores everything in a local SQLite database. A lightweight API server exposes the data over REST, and a React frontend lets you browse and search through it all.
+
+Three categories are supported: firearms, accessories, and ammo.
+
+## Tech Stack
+
+- **Runtime**: [Bun](https://bun.sh)
+- **Backend**: Bun.serve API server + SQLite (`bun:sqlite`)
+- **Frontend**: Vite + React + TypeScript + shadcn-ui + Tailwind CSS
+- **Monorepo**: Turborepo
+
+## Project Structure
+
+```
+packages/
+├── api/              # Scraper, database, and API server
+│   ├── src/
+│   │   ├── server.ts     # REST API (port 3001)
+│   │   ├── scraper.ts    # HTML scraper
+│   │   ├── db.ts         # SQLite layer with FTS
+│   │   └── __tests__/    # Property-based + unit tests
+│   └── scrape.ts         # CLI scraper (legacy)
+└── frontend/         # React UI
+    └── src/
+        ├── components/   # Product cards, filters, pagination
+        ├── hooks/        # Data fetching hooks
+        └── lib/api.ts    # API client
+```
 
 ## Setup
 
@@ -14,24 +43,38 @@ bun install
 
 ## Usage
 
+Start both the API server and frontend:
+
 ```bash
-bun run scrape.ts
+bun run dev
 ```
 
-You'll be prompted to pick a section (firearms, accessories, or ammo) and optionally set a max page number. The script fetches pages with a 1-second delay until it hits a 404 or your page limit, then writes the results to a JSON file (`firearms.json`, `accessories.json`, or `ammo.json`).
+Or individually:
 
-## Output Format
+```bash
+# API server (port 3001)
+cd packages/api && bun run dev
 
-Each product is a JSON object:
-
-```json
-{
-  "name": "Magtech 9mm 115 Grain FMJ - 50 Rounds",
-  "url": "https://totalimpactguns.com/...",
-  "imageUrl": "https://cdn11.bigcommerce.com/...",
-  "price": "$13.99",
-  "rrpPrice": "$18.95",
-  "brand": "Magtech",
-  "productId": "121218"
-}
+# Frontend (port 5173)
+cd packages/frontend && bun run dev
 ```
+
+Open [http://localhost:5173](http://localhost:5173) and you're good to go.
+
+## Tests
+
+```bash
+bun run test
+```
+
+The test suite includes property-based tests (100 iterations each) covering data round-trips, scraper stop conditions, progress reporting, concurrent scrape rejection, and search/filter correctness.
+
+## CLI Scraper
+
+If you just want the raw data without the UI:
+
+```bash
+cd packages/api && bun run scrape
+```
+
+This prompts you to pick a category and optional page limit, then dumps the results to a JSON file.

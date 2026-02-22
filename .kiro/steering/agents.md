@@ -6,7 +6,9 @@ inclusion: auto
 
 ## What This Project Does
 
-This project scrapes product listings from [totalimpactguns.com](https://totalimpactguns.com) because the site's built-in search is terrible. The scraped data is stored locally as JSON files so it can be searched, filtered, and analyzed easily.
+This is a full-stack local application for scraping and browsing product listings from [totalimpactguns.com](https://totalimpactguns.com). A React frontend lets users browse, search, and filter products by category. A Bun API server bridges the frontend and the scraper/database layer. Data is stored in SQLite for fast querying.
+
+The original CLI scraper (`scrape.ts`) still exists but the preferred workflow is now through the browser UI.
 
 ## Source Website
 
@@ -18,20 +20,56 @@ This project scrapes product listings from [totalimpactguns.com](https://totalim
 
 - Runtime: Bun
 - Language: TypeScript
+- Backend: Bun.serve (API server on port 3001)
+- Frontend: Vite + React + TypeScript (dev server on port 5173)
+- UI: shadcn-ui + Tailwind CSS
+- Database: SQLite via `bun:sqlite`
 - HTML parsing: node-html-parser
-- No headless browser needed — pages are server-rendered
+- Testing: Bun test runner (`bun test`)
 
-## Data Files
+## Architecture
 
-Scraped data lives in the project root as JSON files (gitignored):
+```
+Browser (React frontend, port 5173)
+  ↕ HTTP REST
+Bun process (API server, port 3001)
+  ├── Scraper Module (fetches HTML from totalimpactguns.com)
+  └── SQLite Database (products.db)
+```
 
-- `ammo.json` — ammunition products
-- `firearms.json` — firearm products
-- `accessories.json` — firearm accessory products
+- The API server and scraper run in a single Bun process.
+- The frontend is a separate Vite dev server during development.
+- No cloud services, no authentication, everything runs locally.
+
+## Key Files
+
+| File | Purpose |
+|---|---|
+| `src/server.ts` | API server — routes, CORS, scrape state tracking |
+| `src/db.ts` | Database layer — init, insert, query, FTS search |
+| `src/scraper.ts` | Scraper module — `parseProducts`, `scrapeCategory` |
+| `src/types.ts` | Shared TypeScript interfaces |
+| `frontend/` | React frontend (Vite + shadcn-ui) |
+| `scrape.ts` | Original CLI scraper (still works, legacy) |
+| `products.db` | SQLite database file (gitignored) |
+
+## Data Storage
+
+### SQLite Database (primary)
+
+Product data is stored in `products.db` (SQLite) with full-text search support. Each product has: name, url, imageUrl, price, rrpPrice, brand, productId, category, and scraped_at timestamp.
+
+The database supports:
+- Server-side pagination
+- Full-text search across name, brand, and price
+- Brand filtering and price range filtering
+- Historical scrape sessions (latest shown by default)
+
+### JSON Files (legacy)
+
+The old JSON files (`ammo.json`, `firearms.json`, `accessories.json`) still exist in the project root from the CLI scraper. They are gitignored and not used by the frontend/API.
 
 ## Product Schema
-
-Each product object has these fields:
 
 ```typescript
 interface Product {
@@ -45,11 +83,29 @@ interface Product {
 }
 ```
 
+## API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/products/:category` | Query products (pagination, search, filters) |
+| POST | `/api/scrape/:category` | Trigger a scrape (body: `{ maxPage?: number }`) |
+| GET | `/api/scrape/:category/status` | Poll scrape progress |
+| GET | `/api/brands/:category` | List brands for filter dropdown |
+
 ## How to Search the Data
 
-When asked to find products, read the relevant JSON file and filter by the user's criteria. Use `bun -e` for quick inline scripts.
+### Preferred: Use the Frontend UI
 
-### Find by caliber/type
+1. Start the API server: `bun run server`
+2. Start the frontend: `bun run --cwd frontend dev`
+3. Open http://localhost:5173
+4. Select a category tab, use the search bar and filters
+
+### CLI: Quick searches with JSON files
+
+The old JSON-based CLI scripts still work for quick one-off searches:
+
+#### Find by caliber/type
 
 ```bash
 bun -e '
@@ -59,7 +115,7 @@ results.forEach(p => console.log(`${p.name} — ${p.price}`));
 '
 ```
 
-### Find by brand
+#### Find by brand
 
 ```bash
 bun -e '
@@ -69,9 +125,7 @@ results.forEach(p => console.log(`${p.name} — ${p.price}`));
 '
 ```
 
-### Find by price range
-
-Prices are stored as strings like "$13.99", so parse them for numeric comparison:
+#### Find by price range
 
 ```bash
 bun -e '
@@ -84,24 +138,16 @@ results.forEach(p => console.log(`${p.name} — ${p.price}`));
 '
 ```
 
-### Exclude self-defense ammo (find range ammo)
-
-```bash
-bun -e '
-const data = JSON.parse(await Bun.file("ammo.json").text());
-const defenseWords = ["hollow point","jhp","defense","hst","gold dot","v-crown","pdx1","guardian","punch","hydra-shok","hydra shok"];
-const results = data.filter(p => {
-  const n = p.name.toLowerCase();
-  return n.includes("9mm") && !defenseWords.some(w => n.includes(w));
-});
-results.forEach(p => console.log(`${p.name} — ${p.price}`));
-'
-```
+> **Note:** These CLI examples use the legacy JSON files. The preferred way to search is through the frontend UI, which queries the SQLite database with full-text search and filtering.
 
 ## Notes for Agents
 
-- Always check if the JSON file exists before trying to read it. If it doesn't, tell the user to run `bun run scrape.ts` first.
-- When presenting results, include the product name, price, and URL at minimum.
-- Prices are strings with a `$` prefix. Parse with `parseFloat(price.replace("$", ""))` for comparisons.
+- The project has two data sources: SQLite (`products.db`) is primary, JSON files are legacy. Prefer querying the database.
+- The API server must be running for the frontend to work. Start it with `bun run server`.
+- Only one scrape per category can run at a time. The API returns 409 if a scrape is already active.
+- Prices are strings with a `$` prefix. Parse with `parseFloat(price.replace("$", ""))` for numeric comparisons.
 - The `rrpPrice` field may be empty if the product has no listed RRP.
 - The scraper uses a 1-second delay between page fetches. Don't modify this without the user asking.
+- If the database has no data for a category, the API returns an empty result set (not an error). Suggest the user trigger a refetch from the UI.
+- If JSON files don't exist and the user wants CLI search, tell them to run `bun run scrape.ts` first.
+- Frontend dev server runs on port 5173, API server on port 3001.

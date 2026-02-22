@@ -1,0 +1,19 @@
+{
+  "name": "@total-impact/api",
+  "private": true,
+  "scripts": {
+    "dev": "bun run src/server.ts",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
+    "scrape": "bun run scrape.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "node-html-parser": "^7.0.2"
+  }
+}

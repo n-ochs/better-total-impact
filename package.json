@@ -1,13 +1,16 @@
 {
   "name": "total-impact",
   "private": true,
+  "packageManager": "bun@1.3.7",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "test:coverage": "turbo test:coverage",
+    "lint": "turbo lint"
+  },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
-  },
-  "dependencies": {
-    "node-html-parser": "^7.0.2"
+    "turbo": "^2.8.10"
   }
 }
